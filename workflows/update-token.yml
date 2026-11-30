@@ -1,8 +1,8 @@
-name: Update 4sesmen Token Every 10 Minutes
+name: Update 4sesmen token.json
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/1 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,11 +15,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate 6-digit token.json
+      - name: Generate token.json
         env:
           TOKEN_SECRET: ${{ secrets.SESMEN_TOKEN_SECRET }}
         run: |
           python3 - <<'EOF'
+          from datetime import datetime, timezone
           import hashlib
           import hmac
           import json
@@ -27,27 +28,37 @@ jobs:
           import time
 
           secret = os.environ.get("TOKEN_SECRET") or "SMKN4BDG_4SESMEN_2026_SECRET"
-          interval = 600
-          now = int(time.time())
-          slot = now // interval
-          slot_start = slot * interval
-          expires_at = slot_start + interval
+          utama_interval = 600
+          kunci_interval = 60
 
-          msg = f"UTAMA_{slot}".encode("utf-8")
-          digest = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
-          num = int(digest[:12], 16) % 1000000
-          token_utama = f"{num:06d}"
+          now = int(time.time())
+          utama_slot = now // utama_interval
+          utama_expires = (utama_slot + 1) * utama_interval
+
+          kunci_slot = now // kunci_interval
+          kunci_expires = (kunci_slot + 1) * kunci_interval
+
+          def calc_6_digit(prefix: str, slot: int) -> str:
+              msg = f"{prefix}_{slot}".encode("utf-8")
+              digest = hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+              val = int(digest[:12], 16) % 1000000
+              return f"{val:06d}"
 
           payload = {
-              "token_utama": token_utama,
-              "interval_detik": interval,
-              "slot": slot,
-              "updated_at": slot_start,
-              "expires_at": expires_at
+              "status": "success",
+              "server_time_utc": datetime.fromtimestamp(now, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+              "token_utama": {
+                  "kode": calc_6_digit("UTAMA", utama_slot),
+                  "sisa_waktu_detik": max(0, utama_expires - now)
+              },
+              "token_kunci": {
+                  "kode": calc_6_digit("KUNCI", kunci_slot),
+                  "sisa_waktu_detik": max(0, kunci_expires - now)
+              }
           }
 
           with open("token.json", "w", encoding="utf-8") as f:
-              json.dump(payload, f, indent=2)
+              json.dump(payload, f, indent=4)
               f.write("\n")
           EOF
 
@@ -59,6 +70,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to token.json"
           else
-            git commit -m "chore: update dynamic token.json (10m slot)"
+            git commit -m "chore: update token.json"
             git push
           fi
