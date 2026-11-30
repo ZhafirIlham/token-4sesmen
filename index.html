@@ -61,7 +61,7 @@
     </div>
 
     <div class="card kunci">
-        <div class="meta">Token Kunci (Ganti tiap 15 detik)</div>
+        <div class="meta">Token Kunci (Ganti tiap 1 menit)</div>
         <div class="token-code" id="t-kunci">------</div>
         <div class="meta">Sisa waktu: <strong id="sisa-kunci">0</strong> detik</div>
     </div>
@@ -71,12 +71,12 @@
 </div>
 
 <script>
-    // KUNCI RAHASIA (Pastikan sama dengan yang ada di validasi_token.php)
+    // KUNCI RAHASIA (Pastikan sama dengan yang ada di validasi_token.php & aplikasi Android)
     const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
 
     // Konfigurasi durasi masing-masing token dalam satuan detik
     const INTERVAL_UTAMA = 600; // 10 menit
-    const INTERVAL_KUNCI = 15;  // 15 detik
+    const INTERVAL_KUNCI = 60;  // 1 menit
 
     // Cek apakah halaman dipanggil dalam mode JSON oleh aplikasi Android
     const urlParams = new URLSearchParams(window.location.search);
