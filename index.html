@@ -74,14 +74,25 @@
             background: transparent;
             border: none;
             color: #FFFFFF;
-            font-size: 1.35rem;
             cursor: pointer;
-            padding: 6px 10px;
+            padding: 8px;
             border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             transition: background-color 0.2s;
         }
         .btn-eye:hover {
             background-color: rgba(255, 255, 255, 0.1);
+        }
+        .btn-eye svg {
+            width: 24px;
+            height: 24px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
         }
         .timer-text {
             font-size: 0.8rem;
@@ -130,12 +141,12 @@
         <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
     </div>
 
-    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN HIDE/UNHIDE MATA) -->
+    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN IKON MATA / MATA DICORET) -->
     <div class="card">
         <div class="card-label">Token Kunci (1 Menit):</div>
         <div class="token-row">
             <div class="token-kunci" id="t-kunci">••••••</div>
-            <button type="button" class="btn-eye" id="btn-toggle-kunci" title="Tampilkan/Sembunyikan Token Kunci">👁</button>
+            <button type="button" class="btn-eye" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
         </div>
         <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
     </div>
@@ -151,14 +162,24 @@
 </div>
 
 <script>
-    // KUNCI RAHASIA (Sama dengan aplikasi Android 4sesmen, 4sesmenGuru, dan 4sesmenAdmin)
     const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
-
-    // Konfigurasi durasi masing-masing token dalam satuan detik
     const INTERVAL_UTAMA = 600; // 10 menit
     const INTERVAL_KUNCI = 60;  // 1 menit
 
-    // Cek apakah halaman dipanggil dalam mode JSON oleh aplikasi Android
+    const ICON_EYE_OPEN = `
+        <svg viewBox="0 0 24 24">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+    `;
+
+    const ICON_EYE_OFF = `
+        <svg viewBox="0 0 24 24">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+        </svg>
+    `;
+
     const urlParams = new URLSearchParams(window.location.search);
     const isJsonMode = urlParams.get('format') === 'json';
 
@@ -169,6 +190,7 @@
         document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; margin: 0; display: block; }</style>';
     } else {
         const btnToggle = document.getElementById('btn-toggle-kunci');
+        btnToggle.innerHTML = ICON_EYE_OPEN;
         btnToggle.addEventListener('click', () => {
             isTokenKunciVisible = !isTokenKunciVisible;
             renderTokenKunci();
@@ -182,14 +204,15 @@
 
         if (isTokenKunciVisible) {
             elKunci.textContent = rawTokenKunci;
-            btnToggle.textContent = "🙈";
+            btnToggle.innerHTML = ICON_EYE_OFF;
+            btnToggle.title = "Sembunyikan Token Kunci";
         } else {
             elKunci.textContent = "••••••";
-            btnToggle.textContent = "👁";
+            btnToggle.innerHTML = ICON_EYE_OPEN;
+            btnToggle.title = "Tampilkan Token Kunci";
         }
     }
 
-    // Fungsi HMAC-SHA256 menggunakan Web Crypto API
     async function hmacSha256Hex(message, secret) {
         const encoder = new TextEncoder();
         const keyData = encoder.encode(secret);
@@ -208,7 +231,6 @@
         return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Fungsi deterministik penghasil 6 digit angka
     async function generateDeterministicToken(seed, secret) {
         const hash = await hmacSha256Hex(String(seed), secret);
         const chars = '0123456789';
@@ -222,7 +244,6 @@
         return token;
     }
 
-    // Fungsi utama untuk memperbarui data setiap detik
     async function updateTokens() {
         const now = Math.floor(Date.now() / 1000);
 
