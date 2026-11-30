@@ -28,8 +28,8 @@ jobs:
           import time
 
           secret = os.environ.get("TOKEN_SECRET") or "SMKN4BDG_4SESMEN_2026_SECRET"
-          utama_interval = 600  # 10 menit
-          kunci_interval = 60    # 1 menit
+          utama_interval = 600
+          kunci_interval = 60
 
           now = int(time.time())
           utama_slot = now // utama_interval
