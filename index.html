@@ -61,7 +61,7 @@
     </div>
 
     <div class="card kunci">
-        <div class="meta">Token Kunci (Ganti tiap 1 menit)</div>
+        <div class="meta">Token Kunci (Ganti tiap 15 detik)</div>
         <div class="token-code" id="t-kunci">------</div>
         <div class="meta">Sisa waktu: <strong id="sisa-kunci">0</strong> detik</div>
     </div>
@@ -71,23 +71,22 @@
 </div>
 
 <script>
-    // KUNCI RAHASIA (Pastikan sama dengan yang ada di validasi_token.php & aplikasi Android)
+    // KUNCI RAHASIA (Sama dengan yang ada di validasi_token.php & aplikasi Android)
     const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
 
-    // Konfigurasi durasi masing-masing token dalam satuan detik
+    // Konfigurasi durasi masing-masing token dalam satuan detik (sinkron dengan APK)
     const INTERVAL_UTAMA = 600; // 10 menit
-    const INTERVAL_KUNCI = 60;  // 1 menit
+    const INTERVAL_KUNCI = 15;  // 15 detik
 
     // Cek apakah halaman dipanggil dalam mode JSON oleh aplikasi Android
     const urlParams = new URLSearchParams(window.location.search);
     const isJsonMode = urlParams.get('format') === 'json';
 
     if (isJsonMode) {
-        // Ubah styling dokumen agar langsung merender teks JSON polos
         document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; }</style>';
     }
 
-    // Fungsi HMAC-SHA256 menggunakan Web Crypto API (ekivalen hash_hmac di PHP)
+    // Fungsi HMAC-SHA256 menggunakan Web Crypto API
     async function hmacSha256Hex(message, secret) {
         const encoder = new TextEncoder();
         const keyData = encoder.encode(secret);
@@ -111,7 +110,7 @@
         const hash = await hmacSha256Hex(String(seed), secret);
         const chars = '0123456789';
         let token = '';
-        
+
         for (let i = 0; i < 6; i++) {
             const hexPair = hash.substr(i * 2, 2);
             const val = parseInt(hexPair, 16);
@@ -137,7 +136,6 @@
             generateDeterministicToken("KUNCI_" + slotKunci, SECRET_KEY)
         ]);
 
-        // Struktur objek JSON yang disederhanakan
         const responseObj = {
             status: "success",
             server_time_utc: new Date(now * 1000).toISOString().replace('.000Z', 'Z'),
@@ -154,10 +152,8 @@
         const jsonString = JSON.stringify(responseObj, null, 4);
 
         if (isJsonMode) {
-            // Jika diakses dari Android dengan ?format=json, tampilkan murni JSON
             document.body.textContent = jsonString;
         } else {
-            // Tampilan normal untuk web pengawas
             document.getElementById('t-utama').textContent = kodeUtama;
             document.getElementById('sisa-utama').textContent = sisaDetikUtama;
 
@@ -168,7 +164,6 @@
         }
     }
 
-    // Jalankan pertama kali saat halaman dibuka, lalu ulangi setiap 1 detik
     updateTokens();
     setInterval(updateTokens, 1000);
 </script>
