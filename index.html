@@ -3,87 +3,190 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Generator Token Asesmen</title>
+    <title>Info Token Ujian - 4sesmen SMKN 4 Bandung</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f4f6f9;
+            background-color: #121212;
+            color: #ffffff;
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             margin: 0;
+            padding: 16px;
         }
         .container {
-            background: white;
-            padding: 25px 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            max-width: 500px;
+            background-color: #1E1E1E;
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            max-width: 440px;
             width: 100%;
         }
-        h2 { margin-top: 0; color: #333; text-align: center; }
-        .card {
-            background: #f8f9fa;
-            border-left: 5px solid #007bff;
-            padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 6px;
+        .header-title {
+            margin: 0 0 4px 0;
+            color: #FFC107;
+            font-size: 1.35rem;
+            font-weight: bold;
+            letter-spacing: 0.5px;
         }
-        .card.kunci { border-left-color: #28a745; }
-        .token-code {
+        .header-subtitle {
+            margin: 0 0 20px 0;
+            color: #B0BEC5;
+            font-size: 0.85rem;
+        }
+        .card {
+            background-color: #2C2C2C;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-radius: 10px;
+        }
+        .card-label {
+            font-size: 0.8rem;
+            color: #FFFFFF;
+            margin-bottom: 6px;
+        }
+        .token-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .token-utama {
             font-size: 2rem;
             font-weight: bold;
             letter-spacing: 4px;
-            color: #222;
-            margin: 5px 0;
+            color: #4CAF50;
+            margin: 4px 0;
         }
-        .meta { font-size: 0.9rem; color: #666; }
-        pre {
-            background: #272822;
-            color: #f8f8f2;
-            padding: 12px;
-            border-radius: 6px;
+        .token-kunci {
+            font-size: 1.9rem;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #FF9800;
+            margin: 4px 0;
+        }
+        .btn-eye {
+            background: transparent;
+            border: none;
+            color: #FFFFFF;
+            font-size: 1.35rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+        }
+        .btn-eye:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .timer-text {
             font-size: 0.8rem;
+            color: #9E9E9E;
+            margin-top: 4px;
+        }
+        .footer-note {
+            font-size: 0.78rem;
+            color: #757575;
+            margin-top: 8px;
+            line-height: 1.4;
+        }
+        details {
+            margin-top: 16px;
+            border-top: 1px solid #333333;
+            padding-top: 12px;
+        }
+        summary {
+            font-size: 0.8rem;
+            color: #9E9E9E;
+            cursor: pointer;
+            user-select: none;
+        }
+        pre {
+            background: #141414;
+            color: #d4d4d4;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
             overflow-x: auto;
+            margin-top: 8px;
+            margin-bottom: 0;
         }
     </style>
 </head>
 <body>
 
 <div class="container" id="web-view">
-    <h2>Token Asesmen</h2>
+    <div class="header-title">INFO TOKEN UJIAN</div>
+    <div class="header-subtitle">SMKN 4 Bandung - 4sesmen</div>
 
+    <!-- KARTU TOKEN UTAMA (10 MENIT) -->
     <div class="card">
-        <div class="meta">Token Utama (Ganti tiap 10 menit)</div>
-        <div class="token-code" id="t-utama">------</div>
-        <div class="meta">Sisa waktu: <strong id="sisa-utama">0</strong> detik</div>
+        <div class="card-label">Token Utama (10 Menit):</div>
+        <div class="token-utama" id="t-utama">------</div>
+        <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
     </div>
 
-    <div class="card kunci">
-        <div class="meta">Token Kunci (Ganti tiap 1 menit)</div>
-        <div class="token-code" id="t-kunci">------</div>
-        <div class="meta">Sisa waktu: <strong id="sisa-kunci">0</strong> detik</div>
+    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN HIDE/UNHIDE MATA) -->
+    <div class="card">
+        <div class="card-label">Token Kunci (1 Menit):</div>
+        <div class="token-row">
+            <div class="token-kunci" id="t-kunci">••••••</div>
+            <button type="button" class="btn-eye" id="btn-toggle-kunci" title="Tampilkan/Sembunyikan Token Kunci">👁</button>
+        </div>
+        <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
     </div>
 
-    <div class="meta" style="margin-bottom: 5px;">Output JSON:</div>
-    <pre id="json-output">Memuat...</pre>
+    <div class="footer-note">
+        Gunakan token di atas untuk verifikasi masuk atau membuka kunci aplikasi ujian siswa.
+    </div>
+
+    <details>
+        <summary>Lihat Output JSON (?format=json)</summary>
+        <pre id="json-output">Memuat...</pre>
+    </details>
 </div>
 
 <script>
-    // KUNCI RAHASIA (Sama dengan yang ada di validasi_token.php & aplikasi Android)
+    // KUNCI RAHASIA (Sama dengan aplikasi Android 4sesmen, 4sesmenGuru, dan 4sesmenAdmin)
     const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
 
-    // Konfigurasi durasi masing-masing token dalam satuan detik (sinkron dengan APK)
+    // Konfigurasi durasi masing-masing token dalam satuan detik
     const INTERVAL_UTAMA = 600; // 10 menit
-    const INTERVAL_KUNCI = 60;  // 60 detik
+    const INTERVAL_KUNCI = 60;  // 1 menit
 
     // Cek apakah halaman dipanggil dalam mode JSON oleh aplikasi Android
     const urlParams = new URLSearchParams(window.location.search);
     const isJsonMode = urlParams.get('format') === 'json';
 
+    let isTokenKunciVisible = false;
+    let rawTokenKunci = "------";
+
     if (isJsonMode) {
-        document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; }</style>';
+        document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; margin: 0; display: block; }</style>';
+    } else {
+        const btnToggle = document.getElementById('btn-toggle-kunci');
+        btnToggle.addEventListener('click', () => {
+            isTokenKunciVisible = !isTokenKunciVisible;
+            renderTokenKunci();
+        });
+    }
+
+    function renderTokenKunci() {
+        const elKunci = document.getElementById('t-kunci');
+        const btnToggle = document.getElementById('btn-toggle-kunci');
+        if (!elKunci || !btnToggle) return;
+
+        if (isTokenKunciVisible) {
+            elKunci.textContent = rawTokenKunci;
+            btnToggle.textContent = "🙈";
+        } else {
+            elKunci.textContent = "••••••";
+            btnToggle.textContent = "👁";
+        }
     }
 
     // Fungsi HMAC-SHA256 menggunakan Web Crypto API
@@ -121,8 +224,7 @@
 
     // Fungsi utama untuk memperbarui data setiap detik
     async function updateTokens() {
-        const nowMs = Date.now();
-        const now = Math.floor(nowMs / 1000);
+        const now = Math.floor(Date.now() / 1000);
 
         const slotUtama = Math.floor(now / INTERVAL_UTAMA);
         const slotKunci = Math.floor(now / INTERVAL_KUNCI);
@@ -130,7 +232,6 @@
         const sisaDetikUtama = INTERVAL_UTAMA - (now % INTERVAL_UTAMA);
         const sisaDetikKunci = INTERVAL_KUNCI - (now % INTERVAL_KUNCI);
 
-        // Generate token utama dan token kunci secara paralel
         const [kodeUtama, kodeKunci] = await Promise.all([
             generateDeterministicToken("UTAMA_" + slotUtama, SECRET_KEY),
             generateDeterministicToken("KUNCI_" + slotKunci, SECRET_KEY)
@@ -154,11 +255,15 @@
         if (isJsonMode) {
             document.body.textContent = jsonString;
         } else {
-            document.getElementById('t-utama').textContent = kodeUtama;
-            document.getElementById('sisa-utama').textContent = sisaDetikUtama;
+            const menitUtama = String(Math.floor(sisaDetikUtama / 60)).padStart(2, '0');
+            const detikUtama = String(sisaDetikUtama % 60).padStart(2, '0');
 
-            document.getElementById('t-kunci').textContent = kodeKunci;
-            document.getElementById('sisa-kunci').textContent = sisaDetikKunci;
+            document.getElementById('t-utama').textContent = kodeUtama;
+            document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
+
+            rawTokenKunci = kodeKunci;
+            renderTokenKunci();
+            document.getElementById('timer-kunci').textContent = `Berganti dalam: ${sisaDetikKunci} detik`;
 
             document.getElementById('json-output').textContent = jsonString;
         }
