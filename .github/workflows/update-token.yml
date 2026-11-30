@@ -2,7 +2,7 @@ name: Update 4sesmen token.json
 
 on:
   schedule:
-    - cron: "* * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
