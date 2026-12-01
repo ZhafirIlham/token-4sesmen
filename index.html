@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Info Token Ujian - 4sesmen SMKN 4 Bandung</title>
     <style>
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
         body {
@@ -167,7 +167,6 @@
     <div class="header-title">TOKEN AKSES UJIAN</div>
     <div class="header-subtitle">SMKN 4 Bandung - 4sesmen</div>
 
-    <!-- KARTU TOKEN UTAMA -->
     <div class="card">
         <div class="card-label" id="label-utama">Token Utama (10 Menit):</div>
         <div class="token-row">
@@ -182,7 +181,6 @@
         </div>
     </div>
 
-    <!-- KARTU TOKEN KUNCI (DENGAN IKON MATA / MATA DICORET & SALIN) -->
     <div class="card">
         <div class="card-label" id="label-kunci">Token Kunci:</div>
         <div class="token-row">
@@ -209,9 +207,6 @@
 </div>
 
 <script>
-    // Endpoint yang mengecek sesi login & cohort guru di Moodle
-    const TOKEN_API_URL = "./token.php";
-
     const ICON_EYE_OPEN = `
         <svg viewBox="0 0 24 24">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -251,6 +246,54 @@
     let isAccessDenied = false;
 
     const copyTimers = {};
+
+    // Generator token deterministik berbasis slot waktu (pengganti token.php di GitHub Pages)
+    function generateDeterministicToken(slotIndex, salt) {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        let hash = 2166136261;
+        const input = `${salt}:${slotIndex}`;
+        for (let i = 0; i < input.length; i++) {
+            hash ^= input.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        let code = "";
+        let val = Math.abs(hash);
+        for (let i = 0; i < 6; i++) {
+            code += chars[val % chars.length];
+            val = Math.floor(val / chars.length) + ((i + 1) * 7919);
+        }
+        return code;
+    }
+
+    function buildLocalTokenPayload() {
+        const nowMs = Date.now();
+        const utamaDurMs = 10 * 60 * 1000; // 10 menit
+        const kunciDurMs = 60 * 1000;      // 60 detik
+
+        const utamaSlot = Math.floor(nowMs / utamaDurMs);
+        const utamaStartMs = utamaSlot * utamaDurMs;
+        const utamaEndMs = utamaStartMs + utamaDurMs;
+
+        const kunciSlot = Math.floor(nowMs / kunciDurMs);
+        const kunciStartMs = kunciSlot * kunciDurMs;
+        const kunciEndMs = kunciStartMs + kunciDurMs;
+
+        return {
+            status: "ok",
+            source: "github-pages-static",
+            server_time_utc: new Date(nowMs).toISOString(),
+            token_utama: {
+                kode_token: generateDeterministicToken(utamaSlot, "SMKN4-UTAMA"),
+                created_at: new Date(utamaStartMs).toISOString(),
+                expired_at: new Date(utamaEndMs).toISOString()
+            },
+            token_kunci: {
+                kode_token: generateDeterministicToken(kunciSlot, "SMKN4-KUNCI"),
+                created_at: new Date(kunciStartMs).toISOString(),
+                expired_at: new Date(kunciEndMs).toISOString()
+            }
+        };
+    }
 
     async function writeClipboardText(text) {
         if (navigator.clipboard && window.isSecureContext) {
@@ -317,27 +360,6 @@
         setupCopyButton('btn-copy-kunci', 'status-copy-kunci', () => rawTokenKunci, 'Token Kunci');
     }
 
-    function denyAccessView() {
-        isAccessDenied = true;
-        latestData = null;
-
-        if (isJsonMode) {
-            document.body.textContent = JSON.stringify({
-                status: 'error',
-                message: 'anda tidak mengakses halaman ini'
-            }, null, 4);
-            return;
-        }
-
-        const webView = document.getElementById('web-view');
-        const deniedView = document.getElementById('denied-view');
-        if (webView) webView.remove();
-        if (deniedView) {
-            deniedView.textContent = 'anda tidak mengakses halaman ini';
-            deniedView.style.display = 'block';
-        }
-    }
-
     function allowAccessView() {
         if (isJsonMode || isAccessDenied) return;
         const webView = document.getElementById('web-view');
@@ -367,46 +389,12 @@
         return Number.isNaN(ms) ? null : ms;
     }
 
-    function isValidGuruTokenPayload(data) {
-        return Boolean(
-            data &&
-            data.status === 'ok' &&
-            data.token_utama &&
-            data.token_kunci &&
-            data.token_utama.kode_token &&
-            data.token_kunci.kode_token
-        );
-    }
-
     async function fetchTokenFromServer() {
         if (isFetching || isAccessDenied) return;
         isFetching = true;
 
         try {
-            const response = await fetch(TOKEN_API_URL, {
-                cache: 'no-store',
-                credentials: 'same-origin',
-                headers: {
-                    'Accept': 'application/json'
-                }
-            });
-
-            if (response.status === 401 || response.status === 403) {
-                denyAccessView();
-                return;
-            }
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-
-            const data = await response.json();
-
-            if (!isValidGuruTokenPayload(data)) {
-                denyAccessView();
-                return;
-            }
-
+            const data = buildLocalTokenPayload();
             allowAccessView();
             latestData = data;
 
@@ -425,20 +413,6 @@
             }
 
             renderTick();
-        } catch (err) {
-            if (isAccessDenied) return;
-
-            if (isJsonMode) {
-                document.body.textContent = JSON.stringify({
-                    status: 'error',
-                    message: err.message
-                }, null, 4);
-            } else {
-                const jsonEl = document.getElementById('json-output');
-                if (jsonEl) {
-                    jsonEl.textContent = `Gagal memuat JSON: ${err.message}`;
-                }
-            }
         } finally {
             isFetching = false;
         }
