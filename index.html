@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Info Token Ujian - 4sesmen SMKN 4 Bandung</title>
+    <title>Token Akses Ujian - 4sesmen SMKN 4 Bandung</title>
     <style>
         * {
             box-sizing: border-box;
@@ -56,6 +56,11 @@
             justify-content: space-between;
             gap: 12px;
         }
+        .token-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
         .token-utama {
             font-size: 2rem;
             font-weight: bold;
@@ -70,7 +75,7 @@
             color: #FF9800;
             margin: 4px 0;
         }
-        .btn-eye {
+        .btn-icon {
             background: transparent;
             border: none;
             color: #FFFFFF;
@@ -80,14 +85,17 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.2s;
+            transition: background-color 0.2s, color 0.2s;
         }
-        .btn-eye:hover {
+        .btn-icon:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-        .btn-eye svg {
-            width: 24px;
-            height: 24px;
+        .btn-icon.copied {
+            color: #4CAF50;
+        }
+        .btn-icon svg {
+            width: 22px;
+            height: 22px;
             stroke: currentColor;
             fill: none;
             stroke-width: 2;
@@ -137,16 +145,24 @@
     <!-- KARTU TOKEN UTAMA (10 MENIT) -->
     <div class="card">
         <div class="card-label">Token Utama (10 Menit):</div>
-        <div class="token-utama" id="t-utama">------</div>
+        <div class="token-row">
+            <div class="token-utama" id="t-utama">------</div>
+            <div class="token-actions">
+                <button type="button" class="btn-icon" id="btn-copy-utama" title="Salin Token Utama" aria-label="Salin Token Utama"></button>
+            </div>
+        </div>
         <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
     </div>
 
-    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN IKON MATA / MATA DICORET) -->
+    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN IKON MATA & COPY) -->
     <div class="card">
         <div class="card-label">Token Kunci (1 Menit):</div>
         <div class="token-row">
             <div class="token-kunci" id="t-kunci">••••••</div>
-            <button type="button" class="btn-eye" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
+            <div class="token-actions">
+                <button type="button" class="btn-icon" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
+                <button type="button" class="btn-icon" id="btn-copy-kunci" title="Salin Token Kunci" aria-label="Salin Token Kunci"></button>
+            </div>
         </div>
         <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
     </div>
@@ -180,20 +196,80 @@
         </svg>
     `;
 
+    const ICON_COPY = `
+        <svg viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+    `;
+
+    const ICON_CHECK = `
+        <svg viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+    `;
+
     const urlParams = new URLSearchParams(window.location.search);
     const isJsonMode = urlParams.get('format') === 'json';
 
     let isTokenKunciVisible = false;
+    let rawTokenUtama = "------";
     let rawTokenKunci = "------";
+
+    async function copyToClipboard(text, btnElement, defaultTitle) {
+        if (!text || text === "------") return;
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                // Fallback untuk HTTP non-HTTPS atau browser lama
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textArea);
+            }
+
+            btnElement.innerHTML = ICON_CHECK;
+            btnElement.classList.add("copied");
+            btnElement.title = "Tersalin!";
+
+            setTimeout(() => {
+                btnElement.innerHTML = ICON_COPY;
+                btnElement.classList.remove("copied");
+                btnElement.title = defaultTitle;
+            }, 1500);
+        } catch (err) {
+            console.error("Gagal menyalin token:", err);
+        }
+    }
 
     if (isJsonMode) {
         document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; margin: 0; display: block; }</style>';
     } else {
         const btnToggle = document.getElementById('btn-toggle-kunci');
+        const btnCopyUtama = document.getElementById('btn-copy-utama');
+        const btnCopyKunci = document.getElementById('btn-copy-kunci');
+
         btnToggle.innerHTML = ICON_EYE_OPEN;
+        btnCopyUtama.innerHTML = ICON_COPY;
+        btnCopyKunci.innerHTML = ICON_COPY;
+
         btnToggle.addEventListener('click', () => {
             isTokenKunciVisible = !isTokenKunciVisible;
             renderTokenKunci();
+        });
+
+        btnCopyUtama.addEventListener('click', () => {
+            copyToClipboard(rawTokenUtama, btnCopyUtama, "Salin Token Utama");
+        });
+
+        btnCopyKunci.addEventListener('click', () => {
+            copyToClipboard(rawTokenKunci, btnCopyKunci, "Salin Token Kunci");
         });
     }
 
@@ -279,6 +355,7 @@
             const menitUtama = String(Math.floor(sisaDetikUtama / 60)).padStart(2, '0');
             const detikUtama = String(sisaDetikUtama % 60).padStart(2, '0');
 
+            rawTokenUtama = kodeUtama;
             document.getElementById('t-utama').textContent = kodeUtama;
             document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
 
