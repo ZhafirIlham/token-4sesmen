@@ -27,17 +27,6 @@
             max-width: 440px;
             width: 100%;
         }
-        .denied-box {
-            background-color: #1E1E1E;
-            padding: 28px 24px;
-            border-radius: 14px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-            max-width: 440px;
-            width: 100%;
-            text-align: center;
-            font-size: 1rem;
-            color: #ffffff;
-        }
         .header-title {
             margin: 0 0 4px 0;
             color: #FFC107;
@@ -67,11 +56,6 @@
             justify-content: space-between;
             gap: 12px;
         }
-        .token-actions {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
         .token-utama {
             font-size: 2rem;
             font-weight: bold;
@@ -86,7 +70,7 @@
             color: #FF9800;
             margin: 4px 0;
         }
-        .btn-icon {
+        .btn-eye {
             background: transparent;
             border: none;
             color: #FFFFFF;
@@ -96,39 +80,24 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.2s, color 0.2s;
+            transition: background-color 0.2s;
         }
-        .btn-icon:hover {
+        .btn-eye:hover {
             background-color: rgba(255, 255, 255, 0.1);
         }
-        .btn-icon.copied {
-            color: #4CAF50;
-            background-color: rgba(76, 175, 80, 0.15);
-        }
-        .btn-icon svg {
-            width: 22px;
-            height: 22px;
+        .btn-eye svg {
+            width: 24px;
+            height: 24px;
             stroke: currentColor;
             fill: none;
             stroke-width: 2;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .timer-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-top: 4px;
-        }
         .timer-text {
             font-size: 0.8rem;
             color: #9E9E9E;
-        }
-        .copy-status {
-            font-size: 0.75rem;
-            color: #4CAF50;
-            min-height: 1em;
+            margin-top: 4px;
         }
         .footer-note {
             font-size: 0.78rem;
@@ -161,41 +130,25 @@
 </head>
 <body>
 
-<div class="denied-box" id="denied-view" style="display: none;">anda tidak mengakses halaman ini</div>
-
-<div class="container" id="web-view" style="display: none;">
-    <div class="header-title">TOKEN AKSES UJIAN</div>
+<div class="container" id="web-view">
+    <div class="header-title">INFO TOKEN UJIAN</div>
     <div class="header-subtitle">SMKN 4 Bandung - 4sesmen</div>
 
-    <!-- KARTU TOKEN UTAMA -->
+    <!-- KARTU TOKEN UTAMA (10 MENIT) -->
     <div class="card">
-        <div class="card-label" id="label-utama">Token Utama (10 Menit):</div>
-        <div class="token-row">
-            <div class="token-utama" id="t-utama">------</div>
-            <div class="token-actions">
-                <button type="button" class="btn-icon" id="btn-copy-utama" title="Salin Token Utama" aria-label="Salin token utama"></button>
-            </div>
-        </div>
-        <div class="timer-row">
-            <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
-            <div class="copy-status" id="status-copy-utama"></div>
-        </div>
+        <div class="card-label">Token Utama (10 Menit):</div>
+        <div class="token-utama" id="t-utama">------</div>
+        <div class="timer-text" id="timer-utama">Berganti dalam: --:--</div>
     </div>
 
-    <!-- KARTU TOKEN KUNCI (DENGAN IKON MATA / MATA DICORET & SALIN) -->
+    <!-- KARTU TOKEN KUNCI (1 MENIT DENGAN IKON MATA / MATA DICORET) -->
     <div class="card">
-        <div class="card-label" id="label-kunci">Token Kunci:</div>
+        <div class="card-label">Token Kunci (1 Menit):</div>
         <div class="token-row">
             <div class="token-kunci" id="t-kunci">••••••</div>
-            <div class="token-actions">
-                <button type="button" class="btn-icon" id="btn-copy-kunci" title="Salin Token Kunci" aria-label="Salin token kunci"></button>
-                <button type="button" class="btn-icon" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
-            </div>
+            <button type="button" class="btn-eye" id="btn-toggle-kunci" title="Tampilkan Token Kunci" aria-label="Tampilkan atau sembunyikan token kunci"></button>
         </div>
-        <div class="timer-row">
-            <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
-            <div class="copy-status" id="status-copy-kunci"></div>
-        </div>
+        <div class="timer-text" id="timer-kunci">Berganti dalam: -- detik</div>
     </div>
 
     <div class="footer-note">
@@ -209,8 +162,9 @@
 </div>
 
 <script>
-    // Endpoint yang mengecek sesi login & cohort guru di Moodle
-    const TOKEN_API_URL = "./token.php";
+    const SECRET_KEY = "SMKN4BDG_4SESMEN_2026_SECRET";
+    const INTERVAL_UTAMA = 600; // 10 menit
+    const INTERVAL_KUNCI = 60;  // 1 menit
 
     const ICON_EYE_OPEN = `
         <svg viewBox="0 0 24 24">
@@ -226,82 +180,11 @@
         </svg>
     `;
 
-    const ICON_COPY = `
-        <svg viewBox="0 0 24 24">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg>
-    `;
-
-    const ICON_CHECK = `
-        <svg viewBox="0 0 24 24">
-            <polyline points="20 6 9 17 4 12"></polyline>
-        </svg>
-    `;
-
     const urlParams = new URLSearchParams(window.location.search);
     const isJsonMode = urlParams.get('format') === 'json';
 
     let isTokenKunciVisible = false;
-    let rawTokenUtama = "";
-    let rawTokenKunci = "";
-    let latestData = null;
-    let serverOffsetMs = 0;
-    let isFetching = false;
-    let isAccessDenied = false;
-
-    const copyTimers = {};
-
-    async function writeClipboardText(text) {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(text);
-            return;
-        }
-
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        const ok = document.execCommand('copy');
-        document.body.removeChild(textarea);
-        if (!ok) {
-            throw new Error('Clipboard tidak didukung');
-        }
-    }
-
-    function setupCopyButton(buttonId, statusId, getTokenFn, labelNama) {
-        const btn = document.getElementById(buttonId);
-        const statusEl = document.getElementById(statusId);
-        if (!btn) return;
-
-        btn.innerHTML = ICON_COPY;
-        btn.addEventListener('click', async () => {
-            const tokenVal = getTokenFn();
-            if (!tokenVal) return;
-
-            try {
-                await writeClipboardText(tokenVal);
-                btn.innerHTML = ICON_CHECK;
-                btn.classList.add('copied');
-                if (statusEl) statusEl.textContent = `${labelNama} disalin`;
-            } catch (err) {
-                if (statusEl) statusEl.textContent = 'Gagal menyalin';
-            }
-
-            if (copyTimers[buttonId]) {
-                clearTimeout(copyTimers[buttonId]);
-            }
-            copyTimers[buttonId] = setTimeout(() => {
-                btn.innerHTML = ICON_COPY;
-                btn.classList.remove('copied');
-                if (statusEl) statusEl.textContent = '';
-            }, 1500);
-        });
-    }
+    let rawTokenKunci = "------";
 
     if (isJsonMode) {
         document.head.innerHTML = '<meta charset="UTF-8"><style>body { background: #1e1e1e; color: #d4d4d4; font-family: monospace; padding: 20px; word-wrap: break-word; white-space: pre-wrap; margin: 0; display: block; }</style>';
@@ -312,38 +195,6 @@
             isTokenKunciVisible = !isTokenKunciVisible;
             renderTokenKunci();
         });
-
-        setupCopyButton('btn-copy-utama', 'status-copy-utama', () => rawTokenUtama, 'Token Utama');
-        setupCopyButton('btn-copy-kunci', 'status-copy-kunci', () => rawTokenKunci, 'Token Kunci');
-    }
-
-    function denyAccessView() {
-        isAccessDenied = true;
-        latestData = null;
-
-        if (isJsonMode) {
-            document.body.textContent = JSON.stringify({
-                status: 'error',
-                message: 'anda tidak mengakses halaman ini'
-            }, null, 4);
-            return;
-        }
-
-        const webView = document.getElementById('web-view');
-        const deniedView = document.getElementById('denied-view');
-        if (webView) webView.remove();
-        if (deniedView) {
-            deniedView.textContent = 'anda tidak mengakses halaman ini';
-            deniedView.style.display = 'block';
-        }
-    }
-
-    function allowAccessView() {
-        if (isJsonMode || isAccessDenied) return;
-        const webView = document.getElementById('web-view');
-        const deniedView = document.getElementById('denied-view');
-        if (deniedView) deniedView.style.display = 'none';
-        if (webView) webView.style.display = 'block';
     }
 
     function renderTokenKunci() {
@@ -352,7 +203,7 @@
         if (!elKunci || !btnToggle) return;
 
         if (isTokenKunciVisible) {
-            elKunci.textContent = rawTokenKunci || "------";
+            elKunci.textContent = rawTokenKunci;
             btnToggle.innerHTML = ICON_EYE_OFF;
             btnToggle.title = "Sembunyikan Token Kunci";
         } else {
@@ -362,139 +213,85 @@
         }
     }
 
-    function parseIsoMs(isoStr) {
-        const ms = Date.parse(isoStr);
-        return Number.isNaN(ms) ? null : ms;
-    }
+    async function hmacSha256Hex(message, secret) {
+        const encoder = new TextEncoder();
+        const keyData = encoder.encode(secret);
+        const msgData = encoder.encode(message);
 
-    function isValidGuruTokenPayload(data) {
-        return Boolean(
-            data &&
-            data.status === 'ok' &&
-            data.token_utama &&
-            data.token_kunci &&
-            data.token_utama.kode_token &&
-            data.token_kunci.kode_token
+        const cryptoKey = await crypto.subtle.importKey(
+            "raw",
+            keyData,
+            { name: "HMAC", hash: "SHA-256" },
+            false,
+            ["sign"]
         );
+
+        const signature = await crypto.subtle.sign("HMAC", cryptoKey, msgData);
+        const hashArray = Array.from(new Uint8Array(signature));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    async function fetchTokenFromServer() {
-        if (isFetching || isAccessDenied) return;
-        isFetching = true;
+    async function generateDeterministicToken(seed, secret) {
+        const hash = await hmacSha256Hex(String(seed), secret);
+        const chars = '0123456789';
+        let token = '';
 
-        try {
-            const response = await fetch(TOKEN_API_URL, {
-                cache: 'no-store',
-                credentials: 'same-origin',
-                headers: {
-                    'Accept': 'application/json'
-                }
-            });
+        for (let i = 0; i < 6; i++) {
+            const hexPair = hash.substr(i * 2, 2);
+            const val = parseInt(hexPair, 16);
+            token += chars[val % chars.length];
+        }
+        return token;
+    }
 
-            if (response.status === 401 || response.status === 403) {
-                denyAccessView();
-                return;
+    async function updateTokens() {
+        const now = Math.floor(Date.now() / 1000);
+
+        const slotUtama = Math.floor(now / INTERVAL_UTAMA);
+        const slotKunci = Math.floor(now / INTERVAL_KUNCI);
+
+        const sisaDetikUtama = INTERVAL_UTAMA - (now % INTERVAL_UTAMA);
+        const sisaDetikKunci = INTERVAL_KUNCI - (now % INTERVAL_KUNCI);
+
+        const [kodeUtama, kodeKunci] = await Promise.all([
+            generateDeterministicToken("UTAMA_" + slotUtama, SECRET_KEY),
+            generateDeterministicToken("KUNCI_" + slotKunci, SECRET_KEY)
+        ]);
+
+        const responseObj = {
+            status: "success",
+            server_time_utc: new Date(now * 1000).toISOString().replace('.000Z', 'Z'),
+            token_utama: {
+                kode: kodeUtama,
+                sisa_waktu_detik: sisaDetikUtama
+            },
+            token_kunci: {
+                kode: kodeKunci,
+                sisa_waktu_detik: sisaDetikKunci
             }
+        };
 
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
+        const jsonString = JSON.stringify(responseObj, null, 4);
 
-            const data = await response.json();
+        if (isJsonMode) {
+            document.body.textContent = jsonString;
+        } else {
+            const menitUtama = String(Math.floor(sisaDetikUtama / 60)).padStart(2, '0');
+            const detikUtama = String(sisaDetikUtama % 60).padStart(2, '0');
 
-            if (!isValidGuruTokenPayload(data)) {
-                denyAccessView();
-                return;
-            }
+            document.getElementById('t-utama').textContent = kodeUtama;
+            document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
 
-            allowAccessView();
-            latestData = data;
+            rawTokenKunci = kodeKunci;
+            renderTokenKunci();
+            document.getElementById('timer-kunci').textContent = `Berganti dalam: ${sisaDetikKunci} detik`;
 
-            const serverMs = parseIsoMs(data.server_time_utc);
-            if (serverMs !== null) {
-                serverOffsetMs = serverMs - Date.now();
-            }
-
-            if (isJsonMode) {
-                document.body.textContent = JSON.stringify(latestData, null, 4);
-            } else {
-                const jsonEl = document.getElementById('json-output');
-                if (jsonEl) {
-                    jsonEl.textContent = JSON.stringify(latestData, null, 4);
-                }
-            }
-
-            renderTick();
-        } catch (err) {
-            if (isAccessDenied) return;
-
-            if (isJsonMode) {
-                document.body.textContent = JSON.stringify({
-                    status: 'error',
-                    message: err.message
-                }, null, 4);
-            } else {
-                const jsonEl = document.getElementById('json-output');
-                if (jsonEl) {
-                    jsonEl.textContent = `Gagal memuat JSON: ${err.message}`;
-                }
-            }
-        } finally {
-            isFetching = false;
+            document.getElementById('json-output').textContent = jsonString;
         }
     }
 
-    function renderTick() {
-        if (isJsonMode || isAccessDenied || !latestData) return;
-
-        const estimatedServerNowMs = Date.now() + serverOffsetMs;
-        const utama = latestData.token_utama;
-        const kunci = latestData.token_kunci;
-
-        const utamaCreatedMs = parseIsoMs(utama.created_at);
-        const utamaExpiredMs = parseIsoMs(utama.expired_at);
-        const kunciCreatedMs = parseIsoMs(kunci.created_at);
-        const kunciExpiredMs = parseIsoMs(kunci.expired_at);
-
-        if (utamaCreatedMs !== null && utamaExpiredMs !== null) {
-            const totalUtamaSec = Math.max(1, Math.round((utamaExpiredMs - utamaCreatedMs) / 1000));
-            const menitLabel = Math.round(totalUtamaSec / 60);
-            document.getElementById('label-utama').textContent = `Token Utama (${menitLabel} Menit):`;
-        }
-
-        if (kunciCreatedMs !== null && kunciExpiredMs !== null) {
-            const totalKunciSec = Math.max(1, Math.round((kunciExpiredMs - kunciCreatedMs) / 1000));
-            document.getElementById('label-kunci').textContent = `Token Kunci (${totalKunciSec} Detik):`;
-        }
-
-        const sisaUtama = utamaExpiredMs !== null
-            ? Math.max(0, Math.ceil((utamaExpiredMs - estimatedServerNowMs) / 1000))
-            : 0;
-
-        const sisaKunci = kunciExpiredMs !== null
-            ? Math.max(0, Math.ceil((kunciExpiredMs - estimatedServerNowMs) / 1000))
-            : 0;
-
-        const menitUtama = String(Math.floor(sisaUtama / 60)).padStart(2, '0');
-        const detikUtama = String(sisaUtama % 60).padStart(2, '0');
-
-        rawTokenUtama = utama.kode_token || "";
-        document.getElementById('t-utama').textContent = rawTokenUtama || "------";
-        document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
-
-        rawTokenKunci = kunci.kode_token || "";
-        renderTokenKunci();
-        document.getElementById('timer-kunci').textContent = `Berganti dalam: ${sisaKunci} detik`;
-
-        if ((utamaExpiredMs !== null && estimatedServerNowMs >= utamaExpiredMs) ||
-            (kunciExpiredMs !== null && estimatedServerNowMs >= kunciExpiredMs)) {
-            fetchTokenFromServer();
-        }
-    }
-
-    fetchTokenFromServer();
-    setInterval(renderTick, 1000);
-    setInterval(fetchTokenFromServer, 5000);
+    updateTokens();
+    setInterval(updateTokens, 1000);
 </script>
 
 </body>
