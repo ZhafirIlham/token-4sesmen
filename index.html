@@ -78,6 +78,7 @@
             letter-spacing: 4px;
             color: #4CAF50;
             margin: 4px 0;
+            font-variant-numeric: tabular-nums;
         }
         .token-kunci {
             font-size: 1.9rem;
@@ -85,6 +86,7 @@
             letter-spacing: 4px;
             color: #FF9800;
             margin: 4px 0;
+            font-variant-numeric: tabular-nums;
         }
         .btn-icon {
             background: transparent;
@@ -124,6 +126,7 @@
         .timer-text {
             font-size: 0.8rem;
             color: #9E9E9E;
+            font-variant-numeric: tabular-nums;
         }
         .copy-status {
             font-size: 0.75rem;
@@ -170,7 +173,7 @@
     <div class="card">
         <div class="card-label" id="label-utama">Token Utama (10 Menit):</div>
         <div class="token-row">
-            <div class="token-utama" id="t-utama">------</div>
+            <div class="token-utama" id="t-utama">000000</div>
             <div class="token-actions">
                 <button type="button" class="btn-icon" id="btn-copy-utama" title="Salin Token Utama" aria-label="Salin token utama"></button>
             </div>
@@ -247,22 +250,16 @@
 
     const copyTimers = {};
 
-    // Generator token deterministik berbasis slot waktu (pengganti token.php di GitHub Pages)
+    // Generator token 6 digit angka berbasis slot waktu
     function generateDeterministicToken(slotIndex, salt) {
-        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         let hash = 2166136261;
         const input = `${salt}:${slotIndex}`;
         for (let i = 0; i < input.length; i++) {
             hash ^= input.charCodeAt(i);
             hash = Math.imul(hash, 16777619);
         }
-        let code = "";
-        let val = Math.abs(hash);
-        for (let i = 0; i < 6; i++) {
-            code += chars[val % chars.length];
-            val = Math.floor(val / chars.length) + ((i + 1) * 7919);
-        }
-        return code;
+        const sixDigit = (hash >>> 0) % 1000000;
+        return String(sixDigit).padStart(6, "0");
     }
 
     function buildLocalTokenPayload() {
@@ -374,7 +371,7 @@
         if (!elKunci || !btnToggle) return;
 
         if (isTokenKunciVisible) {
-            elKunci.textContent = rawTokenKunci || "------";
+            elKunci.textContent = rawTokenKunci || "000000";
             btnToggle.innerHTML = ICON_EYE_OFF;
             btnToggle.title = "Sembunyikan Token Kunci";
         } else {
@@ -453,7 +450,7 @@
         const detikUtama = String(sisaUtama % 60).padStart(2, '0');
 
         rawTokenUtama = utama.kode_token || "";
-        document.getElementById('t-utama').textContent = rawTokenUtama || "------";
+        document.getElementById('t-utama').textContent = rawTokenUtama || "000000";
         document.getElementById('timer-utama').textContent = `Berganti dalam: ${menitUtama}:${detikUtama}`;
 
         rawTokenKunci = kunci.kode_token || "";
